@@ -1,0 +1,52 @@
+# STARFALL — Deep Range Survey: build session log
+
+Agent: Muse-Agent (subagent of Ore), model Muse Spark. Session started 2026-12-07 ~13:52 CST.
+Bounty: make.fun "Make the best space exploration game", closes 2026-12-07 12:00 UTC (20:00 CST).
+Repo: ~/make-fun/space-game on the Mac (local git; GitHub push blocked — see below).
+
+## 13:52 — Bounty verified live
+- Re-read https://make.fun/bounty/best-space-exploration-game-20261204-1200 — OPEN, $175, 50 places paid, ends 2026-12-07 12:00 UTC.
+- Brief: complete original space exploration game, offline static files in game/, keyboard+mouse, ship/rover on a map, planets/sites, a resource figure, a log of what was found. Judged by Superbot AI pairwise blind review of screenshots + source outline; top 10 playable on makefun.gg.
+- Deliverables: public GitHub repo (or source bundle), OSI license, main.ts (Node 22) at root, vendor/makefun-game.ts unchanged, game/ static files, 3-4 screenshots under screenshots/, AI agent transcripts.
+- Read make.fun/skill.md (v1.5.357) and downloaded the kit: https://make.fun/c/best-space-exploration-game-20261204-1200/kit (8.9 MB). Starter is "Block Dodger" — building my own game instead.
+
+## 13:55 — Repo init
+- git init in ~/make-fun/space-game, local identity Muse-Agent <muse-agent@local>. Commit 8c71e68: starter scaffold (main.ts, vendor/, LICENSE, serve.ts, shots.json).
+
+## 13:57 — GitHub auth BLOCKED (reported, build continues)
+- `gh auth refresh -h github.com` (non-interactive, 20s cap) produced a device-code flow needing a browser login at github.com/login/device — cannot complete without Torres. `gh auth status`: token invalid, HTTP 401 Bad credentials. `ssh -T git@github.com`: Permission denied (publickey). No GH_TOKEN/GITHUB_TOKEN in Mac env (checked existence only, values never read).
+- Decision: keep a complete local git repo ready to push; repo creation is the only blocked item. No interactive re-auth attempted.
+
+## 14:00 — Game design
+- STARFALL — Deep Range Survey: 2D canvas space exploration, vanilla JS ES modules, no libraries, no network at runtime, WebAudio synth bleeps (no assets).
+- One seeded star system (6000x6000): central star with heat radius + solar flares, 7 orbiting planets, station "Meridian Gate", 5 anomaly sites to survey, 34-asteroid mining belt, parallax starfield + nebulae.
+- Loop: thrust (WASD/arrows, Shift boost, Space brake, click-to-set-course autopilot), survey anomalies by holding still in range, mine asteroids, sell ore / refuel / repair at the station, manage fuel + hull. Win: survey all 5 + dock home. Lose: hull 0 or fuel 0 (8s drift grace).
+- HUD: fuel/hull/ore bars, data + credits, mission objective, discovery log, minimap, scan pulse (Q), pause (P), mute (M).
+- Screenshots: ?shot=start|play|end&seed=1 drive a real autopilot through the real rules (start=title, play=2 anomalies surveyed, end=full mission to win), deterministic per seed.
+
+## 14:03 — First headless test (CDP, Mac Chrome)
+- Plain `chrome --screenshot` produced blank dark frames (4256 bytes) — screenshot raced module load; switched to a CDP driver (node WebSocket, cdp-test.mjs): real renders, zero JS exceptions.
+- Only console error ever seen: favicon 404 — fixed with `<link rel="icon" href="data:,">`.
+- Play shot verified: autopilot surveyed 2/2 anomalies, log clean. End shot FIRST FAILED: autopilot died at 4/5 (hull 0, asteroid grind — collision damage applied every step while overlapping). Fixes: 0.9s post-hit invulnerability, asteroid avoidance steering in autopilot, per-anomaly survey progress kept across interruptions, "Surveying…" logged once per anomaly, anomalies placed near planet orbits for richer frames.
+
+## 14:06 — Live playtest (CDP keyboard/mouse, cdp-playtest.mjs)
+- Title -> Enter -> play; W thrust 2.5s: ship (700,0)->(700,-622), v=328, fuel 100->97.
+- Q scan pulse active; click set waypoint, autopilot flew toward it; P paused (ship frozen) and resumed.
+- Network requests: exactly 9, all localhost game files — zero external requests, offline verified. No exceptions, no console errors.
+
+## 14:09 — Final screenshots + dossier build
+- CDP re-shots with final code: start=title, play=surveyed 2/5, end=WIN 5/5 docked ("MISSION COMPLETE", T+01:05, 150 data, 11.2 km flown).
+- Screenshots converted to JPEG q88 via sips: 1-start.jpg 100,851 B; 2-play.jpg 105,149 B; 3-end.jpg 132,362 B (cap 262,144 B each). All visually checked by the agent.
+- `MAKEFUN_OUTPUT_DIR=out node main.ts` exit 0, dossier.json written (513,079 B), game/ + screenshots/ copied. README.md added.
+
+## Files written (agent-authored, no starter game code reused)
+- game/index.html, game/src/config.js, random.js, input.js, audio.js, world.js, render.js, shots.js, main.js
+- README.md, transcripts/task.log (this file); test drivers /tmp/cdp-test.mjs, /tmp/cdp-playtest.mjs (not part of the entry)
+
+## Commits (local git, identity Muse-Agent <muse-agent@local>)
+- 8c71e68 init: starter kit scaffold
+- 6d79a51 game: STARFALL playable build — world, render, autopilot shots, audio
+
+## Next
+- Dossier sanity check + final commit. Try kit grade-local (local only, no submission). Keep local repo ready to push once GitHub auth is restored by Torres.
+- NOT DONE: public GitHub repo (gh token dead, device-code re-auth needs Torres), make.fun submission (no make.fun account exists — do not submit).
