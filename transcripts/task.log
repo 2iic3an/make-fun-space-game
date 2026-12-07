@@ -50,3 +50,17 @@ Repo: ~/make-fun/space-game on the Mac (local git; GitHub push blocked — see b
 ## Next
 - Dossier sanity check + final commit. Try kit grade-local (local only, no submission). Keep local repo ready to push once GitHub auth is restored by Torres.
 - NOT DONE: public GitHub repo (gh token dead, device-code re-auth needs Torres), make.fun submission (no make.fun account exists — do not submit).
+
+## 14:11 — 4th screenshot (mining) + autopilot bug
+- First mine shot FAILED: autopilot ran out of fuel and died (phase lose). Root cause: asteroid-avoidance steering repelled the ship from its own target rock, so it orbited thrusting forever. Fixes: avoidance ignores rocks within 80px of the destination; mine shot brakes-and-creeps inside 260px; refuels at the station if fuel < 50.
+- Re-shot: phase play, Derelict Ark surveyed en route, asteroid depleted (3 ore in hold). Frame visually checked: ship + flame, asteroids, surveyed anomaly, ORE 3 in HUD.
+- Re-verified all 4 shots with final code (start=title, play=2/5, end=WIN 5/5, mine=mining). Dossier rebuilt: 4 images, cover 0, main.ts exit 0.
+
+## 14:14 — grade-local NOT runnable for this bounty
+- `node cli/makefun.mjs grade-local --kit . --bot ~/make-fun/space-game --driver process` exits 1: "program/v1 competition: its scorer and reference data are not published in the kit, so the house grades it from its competition directory". Server-side grading only; the local dossier build (main.ts exit 0) is the verifiable gate and it passes.
+
+## 14:15 — Final state
+- 5 commits, HEAD c7a0ba8, working tree clean. Tracked files: .gitignore, LICENSE, README.md, main.ts, serve.ts, shots.json, vendor/makefun-game.ts, game/ (index.html + 8 src modules), screenshots/ (4 JPEGs), transcripts/task.log.
+- `out/` build output removed from the repo and gitignored (it had been committed accidentally in 397293d).
+- Session records: transcripts/task.log (this file) maintained from the start; test drivers /tmp/cdp-test.mjs + /tmp/cdp-playtest.mjs on the Mac.
+- STILL BLOCKED: public GitHub repo (gh token dead, HTTP 401; device-code re-auth needs Torres in a browser) and make.fun submission (no make.fun account exists; do not submit). Prize claiming needs Torres himself (tax-resident confirmation).
