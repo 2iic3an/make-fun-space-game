@@ -35,10 +35,12 @@ export function autopilotTo(state, tx, ty, arriveSpeed = 40) {
     return { x: 0, y: 0, boost: false, brake: false };
   }
   ax /= alen; ay /= alen;
-  // Asteroid avoidance: if a rock is close and roughly ahead, steer around it.
+  // Asteroid avoidance: if a rock is close and roughly ahead, steer around it
+  // (except rocks at the destination itself — the one we are flying to).
   if (state.asteroids) {
     let rx = 0, ry = 0;
     for (const rock of state.asteroids) {
+      if (Math.hypot(rock.x - tx, rock.y - ty) < 80) continue;
       const rdx = ship.x - rock.x, rdy = ship.y - rock.y;
       const rd = Math.hypot(rdx, rdy);
       const ahead = (rdx * -ax + rdy * -ay) / (rd || 1); // 1 = directly ahead
@@ -86,11 +88,51 @@ export function autopilot(state) {
 /** Set `world` to the named scene and return the screen to draw over it. */
 export function stageShot(name, world) {
   world.reset();
-  if (name !== 'play' && name !== 'end') {
+  if (name !== 'play' && name !== 'end' && name !== 'mine') {
     for (let i = 0; i < START_SECONDS / STEP; i += 1) world.step(STEP, { x: 0, y: 0, boost: false, brake: false }, null);
     return { screen: PHASE_TITLE };
   }
   world.phase = PHASE_PLAY;
+  if (name === 'mine') {
+    // Fly to the nearest ore rock, slow down beside it, and mine for a while.
+    const rock = world.asteroids.reduce((best, r) => {
+      const d = Math.hypot(r.x - world.ship.x, r.y - world.ship.y);
+      return !best || d < best.d ? { r, d } : best;
+    }, null).r;
+    let mining = 0;
+    let refuelling = false;
+    for (let i = 0; i < 900 / STEP; i += 1) {
+      const d = Math.hypot(rock.x - world.ship.x, rock.y - world.ship.y);
+      const sp = Math.hypot(world.ship.vx, world.ship.vy);
+      // Low fuel: dock at the station first, then come back to the rock.
+      if (world.ship.fuel < 50) refuelling = true;
+      if (refuelling) {
+        if (world.ship.fuel > 95) refuelling = false;
+        else {
+          const ctl = autopilotTo(world, world.station.x, world.station.y, 30);
+          const ev = world.step(STEP, ctl, null);
+          if (ev & EVENT_WIN || ev & EVENT_LOSE) break;
+          continue;
+        }
+      }
+      let ctl;
+      if (d < 70 && sp < 80) {
+        ctl = { x: 0, y: 0, boost: false, brake: true };
+        mining += STEP;
+        if (mining > 9) break;
+      } else if (d < 260) {
+        // Close in: brake first, then creep — no more full-speed passes.
+        ctl = sp > 60
+          ? { x: 0, y: 0, boost: false, brake: true }
+          : autopilotTo(world, rock.x, rock.y, 25);
+      } else {
+        ctl = autopilotTo(world, rock.x, rock.y, 25);
+      }
+      const ev = world.step(STEP, ctl, null);
+      if (ev & EVENT_WIN || ev & EVENT_LOSE) break;
+    }
+    return { screen: PHASE_PLAY };
+  }
   const limit = name === 'end' ? END_LIMIT_SECONDS : PLAY_SECONDS;
   for (let i = 0; i < limit / STEP; i += 1) {
     const ev = world.step(STEP, autopilot(world), null);
